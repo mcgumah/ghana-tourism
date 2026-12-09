@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files hold secrets. Only the .env.example files are committed.
+.env
+.env.*
+!.env.example
+
+# Generated Prisma client (rebuilt by npm install)
+api/src/generated/
+
+.DS_Store
+*.log
