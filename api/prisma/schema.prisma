@@ -1,0 +1,417 @@
+// Ghana Tourism Platform — database schema.
+// All money is stored as integer pesewas (minor units) with a currency code. Never floats.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  visitor
+  operator_staff
+  agency_editor
+  insights_viewer
+  admin
+}
+
+enum OperatorType {
+  hotel
+  tour_operator
+  guide
+  attraction
+}
+
+enum OperatorStatus {
+  pending
+  verified
+  suspended
+}
+
+enum OperatorDocumentKind {
+  licence
+  registration_certificate
+  signatory_id
+}
+
+enum ListingKind {
+  room
+  tour
+  ticket
+}
+
+enum ListingStatus {
+  draft
+  published
+  hidden
+}
+
+enum BookingStatus {
+  held
+  paid
+  confirmed
+  completed
+  cancelled
+  refunded
+  disputed
+}
+
+enum PaymentMethod {
+  card
+  mobile_money
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  refunded
+}
+
+enum PayoutStatus {
+  pending
+  sent
+  failed
+}
+
+enum ReviewStatus {
+  pending
+  published
+  rejected
+}
+
+enum DisputeStatus {
+  open
+  under_review
+  resolved
+  rejected
+}
+
+enum DatasetVersionStatus {
+  draft
+  approved_official
+  published_platform
+  superseded
+}
+
+enum BrandAlertKind {
+  lookalike_domain
+  fake_social_account
+  scam_report
+}
+
+enum BrandAlertStatus {
+  open
+  takedown_requested
+  closed
+  dismissed
+}
+
+// ---------- People and operators ----------
+
+model User {
+  id           String   @id @default(uuid())
+  email        String?  @unique
+  phone        String?  @unique
+  name         String?
+  role         Role     @default(visitor)
+  mfaEnabled   Boolean  @default(false)
+  consentFlags Json     @default("{}")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  operatorId        String?
+  operator          Operator?          @relation(fields: [operatorId], references: [id])
+  bookings          Booking[]
+  reviewedDocuments OperatorDocument[] @relation("DocumentReviewer")
+  approvedVersions  DatasetVersion[]   @relation("DatasetApprover")
+  handledDisputes   Dispute[]          @relation("DisputeHandler")
+  auditLogs         AuditLog[]
+}
+
+model Operator {
+  id               String         @id @default(uuid())
+  legalName        String
+  type             OperatorType
+  gtaLicenceNo     String         @unique
+  licenceExpiry    DateTime
+  region           String
+  status           OperatorStatus @default(pending)
+  payoutAccountRef String? // Paystack subaccount code. Bank and wallet details stay with Paystack.
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  staff     User[]
+  documents OperatorDocument[]
+  listings  Listing[]
+  payouts   Payout[]
+
+  @@index([status, region])
+}
+
+model OperatorDocument {
+  id           String               @id @default(uuid())
+  operatorId   String
+  operator     Operator             @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  kind         OperatorDocumentKind
+  fileKey      String
+  reviewedById String?
+  reviewedBy   User?                @relation("DocumentReviewer", fields: [reviewedById], references: [id])
+  reviewedAt   DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@index([operatorId])
+}
+
+// ---------- Listings and bookings ----------
+
+model Listing {
+  id          String        @id @default(uuid())
+  operatorId  String
+  operator    Operator      @relation(fields: [operatorId], references: [id])
+  kind        ListingKind
+  title       String
+  description String
+  region      String
+  location    String
+  latitude    Float?
+  longitude   Float?
+  photos      String[] // storage keys
+  status      ListingStatus @default(draft)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  slots    AvailabilitySlot[]
+  bookings Booking[]
+
+  @@index([status, region, kind])
+}
+
+model AvailabilitySlot {
+  id          String   @id @default(uuid())
+  listingId   String
+  listing     Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  startTime   String? // "HH:MM" for tours and tickets; null for rooms
+  capacity    Int
+  priceMinor  Int // pesewas
+  currency    String   @default("GHS")
+  heldCount   Int      @default(0)
+  bookedCount Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@unique([listingId, date, startTime])
+}
+
+model Booking {
+  id            String           @id @default(uuid())
+  reference     String           @unique
+  userId        String
+  user          User             @relation(fields: [userId], references: [id])
+  listingId     String
+  listing       Listing          @relation(fields: [listingId], references: [id])
+  slotId        String
+  slot          AvailabilitySlot @relation(fields: [slotId], references: [id])
+  quantity      Int
+  totalMinor    Int // pesewas
+  feeMinor      Int // platform fee in pesewas
+  currency      String           @default("GHS")
+  status        BookingStatus    @default(held)
+  holdExpiresAt DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  payments Payment[]
+  review   Review?
+  disputes Dispute[]
+  payoutId String?
+  payout   Payout?   @relation(fields: [payoutId], references: [id])
+
+  @@index([userId])
+  @@index([status, holdExpiresAt])
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  bookingId    String
+  booking      Booking       @relation(fields: [bookingId], references: [id])
+  provider     String        @default("paystack")
+  providerRef  String        @unique
+  method       PaymentMethod
+  amountMinor  Int
+  currency     String        @default("GHS")
+  status       PaymentStatus @default(pending)
+  rawWebhookId String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+// Raw payment-provider webhook events, stored before processing so each is handled exactly once.
+model WebhookEvent {
+  id          String    @id @default(uuid())
+  provider    String
+  eventId     String
+  type        String
+  payload     Json
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([provider, eventId])
+}
+
+model Payout {
+  id          String       @id @default(uuid())
+  operatorId  String
+  operator    Operator     @relation(fields: [operatorId], references: [id])
+  amountMinor Int
+  currency    String       @default("GHS")
+  providerRef String?      @unique
+  status      PayoutStatus @default(pending)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  bookings Booking[]
+}
+
+model Review {
+  id        String       @id @default(uuid())
+  bookingId String       @unique
+  booking   Booking      @relation(fields: [bookingId], references: [id])
+  rating    Int // 1–5
+  text      String?
+  status    ReviewStatus @default(pending)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Dispute {
+  id          String        @id @default(uuid())
+  bookingId   String
+  booking     Booking       @relation(fields: [bookingId], references: [id])
+  reason      String
+  status      DisputeStatus @default(open)
+  resolution  String?
+  handledById String?
+  handledBy   User?         @relation("DisputeHandler", fields: [handledById], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+// ---------- Tourism data portal ----------
+
+model Dataset {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  title           String
+  description     String
+  sourceAgency    String
+  licence         String
+  updateFrequency String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  versions DatasetVersion[]
+}
+
+model DatasetVersion {
+  id           String               @id @default(uuid())
+  datasetId    String
+  dataset      Dataset              @relation(fields: [datasetId], references: [id])
+  version      Int
+  fileKey      String
+  rowCount     Int
+  status       DatasetVersionStatus @default(draft)
+  approvedById String?
+  approvedBy   User?                @relation("DatasetApprover", fields: [approvedById], references: [id])
+  publishedAt  DateTime?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([datasetId, version])
+}
+
+// ---------- Campaigns and analytics ----------
+
+model Campaign {
+  id        String    @id @default(uuid())
+  name      String
+  sponsor   String?
+  startDate DateTime  @db.Date
+  endDate   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  links TrackedLink[]
+}
+
+model TrackedLink {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  code       String   @unique
+  channel    String
+  targetUrl  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  events Event[]
+}
+
+// No personal data. A session is linked to a user only with that user's consent.
+model Event {
+  id            String       @id @default(uuid())
+  type          String
+  trackedLinkId String?
+  trackedLink   TrackedLink? @relation(fields: [trackedLinkId], references: [id])
+  sessionId     String
+  country       String?
+  occurredAt    DateTime     @default(now())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([trackedLinkId, occurredAt])
+  @@index([type, occurredAt])
+}
+
+// ---------- Brand protection ----------
+
+model BrandAlert {
+  id          String           @id @default(uuid())
+  kind        BrandAlertKind
+  value       String
+  detectedAt  DateTime         @default(now())
+  status      BrandAlertStatus @default(open)
+  takedownRef String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([kind, value])
+}
+
+// ---------- Audit ----------
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  action    String
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([entity, entityId])
+}
