@@ -49,5 +49,5 @@ In `api`, `INTEGRATION=1 npm test` also runs the tests against real Postgres and
 
 | Milestone | Status |
 | --- | --- |
-| M0 Foundations | Done, pending review |
+| M0 Foundations | Done (merged without the CI check on a pull request) |
 | M1 Accounts and roles | Next |
