@@ -60,6 +60,14 @@ describe("loadConfig", () => {
     expect(config.ARKESEL_SANDBOX).toBe(false);
   });
 
+  it("treats empty values, as in .env.example, as not set", () => {
+    const config = loadConfig({ ...valid, ARKESEL_API_KEY: "", ARKESEL_SENDER_ID: "" });
+    expect(config.ARKESEL_API_KEY).toBeUndefined();
+    expect(() =>
+      loadConfig({ ...valid, SMS_PROVIDER: "arkesel", ARKESEL_API_KEY: "", ARKESEL_SENDER_ID: "" }),
+    ).toThrow(/ARKESEL_API_KEY: is required/);
+  });
+
   it("rejects a sender ID longer than 11 characters", () => {
     expect(() =>
       loadConfig({

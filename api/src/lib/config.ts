@@ -4,6 +4,10 @@ const base64Key32 = z.string().refine((value) => Buffer.from(value, "base64").le
   message: "must be 32 random bytes, base64-encoded (openssl rand -base64 32)",
 });
 
+/** An optional setting. "KEY=" (empty) in a .env file counts as not set. */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === "" ? undefined : value), schema.optional());
+
 const ConfigSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -36,8 +40,8 @@ const ConfigSchema = z
     // ---- SMS ----
     // "fake" keeps messages in memory (tests and local development); never allowed in production.
     SMS_PROVIDER: z.enum(["fake", "arkesel"]).default("fake"),
-    ARKESEL_API_KEY: z.string().min(1).optional(),
-    ARKESEL_SENDER_ID: z.string().min(1).max(11).optional(),
+    ARKESEL_API_KEY: optional(z.string().min(1)),
+    ARKESEL_SENDER_ID: optional(z.string().min(1).max(11)),
     // Sandbox mode: Arkesel accepts the request but delivers nothing and charges nothing.
     ARKESEL_SANDBOX: z.stringbool().default(true),
   })
