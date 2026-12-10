@@ -44,6 +44,16 @@ const ConfigSchema = z
     ARKESEL_SENDER_ID: optional(z.string().min(1).max(11)),
     // Sandbox mode: Arkesel accepts the request but delivers nothing and charges nothing.
     ARKESEL_SANDBOX: z.stringbool().default(true),
+
+    // ---- Private file storage (M2) ----
+    // Any S3-compatible store. Locally and on the demo VPS: SeaweedFS from docker-compose.yml.
+    STORAGE_ENDPOINT: optional(z.url({ protocol: /^https?$/ })),
+    STORAGE_REGION: z.string().min(1).default("us-east-1"),
+    STORAGE_ACCESS_KEY_ID: z.string().min(1),
+    STORAGE_SECRET_ACCESS_KEY: z.string().min(1),
+    STORAGE_BUCKET: z.string().min(3).max(63).default("tourism-private"),
+    // SeaweedFS and most self-hosted stores need path-style URLs.
+    STORAGE_FORCE_PATH_STYLE: z.stringbool().default(true),
   })
   .superRefine((config, ctx) => {
     if (config.NODE_ENV === "production" && config.SMS_PROVIDER === "fake") {

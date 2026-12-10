@@ -2,7 +2,7 @@ import "dotenv/config";
 import { createRequire } from "node:module";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./lib/config.js";
-import { createServices } from "./lib/create-services.js";
+import { createFileStore, createServices } from "./lib/create-services.js";
 import { FakeSmsSender } from "./lib/sms.js";
 import { loggerOptions } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
@@ -18,7 +18,15 @@ async function main(): Promise<void> {
     // The health check reports Redis as down; the API still starts.
   });
 
-  const services = createServices(config, prisma, redis);
+  const files = createFileStore(config);
+  if (config.NODE_ENV !== "production") {
+    // Local and demo storage starts empty. Production buckets are created by hand.
+    await files.ensureBucket().catch(() => {
+      // The health check reports storage as down; the API still starts.
+    });
+  }
+
+  const services = createServices(config, prisma, redis, { files });
   const devOutbox =
     config.NODE_ENV === "development" && services.sms instanceof FakeSmsSender
       ? services.sms
@@ -31,6 +39,7 @@ async function main(): Promise<void> {
     healthChecks: {
       database: () => prisma.$queryRaw`SELECT 1`,
       redis: () => redis.ping(),
+      storage: () => files.check(),
     },
     services,
     devOutbox,
@@ -46,6 +55,7 @@ async function main(): Promise<void> {
     await app.close();
     await prisma.$disconnect();
     redis.disconnect();
+    files.destroy();
     process.exit(0);
   };
   process.once("SIGINT", () => void shutdown("SIGINT"));
