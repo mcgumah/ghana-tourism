@@ -6,6 +6,9 @@
   --ok: #0b6e4f;
   --warn: #b26b00;
   --bad: #b3261e;
+  --line: #e4e4e4;
+  --line-strong: #8a8a8a;
+  --focus: #f2a900;
   color-scheme: light;
 }
 
@@ -80,4 +83,263 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- Header ---------- */
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.site-header__brand {
+  color: var(--brand);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-header ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Pages ---------- */
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+.page--narrow {
+  max-width: 26rem;
+}
+
+.page--wide {
+  max-width: 64rem;
+}
+
+.page h1 {
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  line-height: 1.15;
+  margin: 0 0 0.75rem;
+}
+
+.page h2 {
+  font-size: 1.25rem;
+  margin: 2.5rem 0 0.5rem;
+}
+
+.lead {
+  color: var(--ink-quiet);
+  font-size: 1.0625rem;
+  margin: 0 0 1.5rem;
+}
+
+.hint {
+  color: var(--ink-quiet);
+  font-size: 0.875rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+a {
+  color: var(--brand);
+}
+
+/* ---------- Forms ---------- */
+
+label,
+legend {
+  display: block;
+  font-weight: 600;
+}
+
+input:not([type="checkbox"]),
+select {
+  display: block;
+  width: 100%;
+  /* 16px or more stops phones zooming into the field. */
+  font: inherit;
+  font-size: max(1rem, 16px);
+  padding: 0.625rem 0.75rem;
+  margin: 0.25rem 0 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#code,
+#totp {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  font-size: 1.25rem;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid var(--brand);
+  border-radius: 0.5rem;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--brand);
+  margin-top: 2.5rem;
+}
+
+button.link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+.form-card form + form,
+.form-card .mfa-setup + form {
+  margin-top: 1rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+.form-error {
+  color: var(--bad);
+  margin: 0.75rem 0 0;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.inline-form {
+  max-width: 26rem;
+}
+
+.mfa-setup ol {
+  padding-left: 1.25rem;
+}
+
+.mfa-setup img {
+  display: block;
+  margin: 1rem 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.secret {
+  word-break: break-all;
+  font-size: 0.9375rem;
+}
+
+/* ---------- Account ---------- */
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--ink-quiet);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.consent {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.consent__item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.75rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.consent__item input {
+  width: 1.375rem;
+  height: 1.375rem;
+  accent-color: var(--brand);
+}
+
+.consent__item .hint {
+  grid-column: 2;
+  margin: 0;
+}
+
+.history {
+  font-size: 0.875rem;
+  color: var(--ink-quiet);
+}
+
+.link-list {
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Admin ---------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.users {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.users th,
+.users td {
+  text-align: left;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.users select {
+  margin: 0;
+  min-width: 11rem;
 }
