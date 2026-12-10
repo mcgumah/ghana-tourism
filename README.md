@@ -66,5 +66,5 @@ In `api`, `INTEGRATION=1 npm test` also runs the tests against real Postgres and
 | Milestone | Status |
 | --- | --- |
 | M0 Foundations | Done (merged without the CI check on a pull request) |
-| M1 Accounts and roles | Done, pending review |
+| M1 Accounts and roles | Done (merged without CI; real SMS via Arkesel not switched on yet) |
 | M2 Operator onboarding and verification | Next |
