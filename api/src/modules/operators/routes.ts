@@ -109,7 +109,10 @@ export async function operatorRoutes(app: FastifyInstance, services: Services): 
   const { db, files } = services;
 
   await app.register(multipart, {
-    limits: { fileSize: MAX_DOCUMENT_BYTES, files: 1, fields: 0, parts: 1 },
+    // One byte over the limit, so an oversized file is always seen as too long below. The plugin's
+    // own "too large" error is not enough: when the limit falls on the last chunk it can hand
+    // back the file cut short at the limit, with no error.
+    limits: { fileSize: MAX_DOCUMENT_BYTES + 1, files: 1, fields: 0, parts: 1 },
   });
 
   // Any signed-in visitor can register a business. They become its first staff member.
@@ -217,15 +220,17 @@ export async function operatorRoutes(app: FastifyInstance, services: Services): 
     }
     const part = await request.file();
     if (!part) throw new AppError(400, "file_required", "Choose a file to upload.");
+    const tooLarge = new AppError(413, "file_too_large", "Files can be at most 10 MB.");
     let data: Buffer;
     try {
       data = await part.toBuffer();
     } catch (error) {
       if (error instanceof Error && "code" in error && error.code === "FST_REQ_FILE_TOO_LARGE") {
-        throw new AppError(413, "file_too_large", "Files can be at most 10 MB.");
+        throw tooLarge;
       }
       throw error;
     }
+    if (part.file.truncated || data.length > MAX_DOCUMENT_BYTES) throw tooLarge;
     if (data.length === 0) throw new AppError(400, "file_empty", "This file is empty.");
     const type = detectDocumentType(data);
     if (!type) {

@@ -211,6 +211,43 @@ describe.skipIf(!integration)("operator registration and documents", () => {
       expect(badKind.statusCode).toBe(400);
     });
 
+    it("holds the 10 MB limit exactly over a real network connection", async () => {
+      // Exactly 10 MB is allowed; one byte more is not. Through the web app's proxy, a file 26
+      // bytes over the limit once came through cut short to 10 MB, because the upload plugin can
+      // miss its own limit. That needs the proxy to reproduce; this checks the edges over a socket.
+      const { cookie, operator } = await registered();
+      const address = await ctx.app.listen({ port: 0, host: "127.0.0.1" });
+      const limit = 10 * 1024 * 1024;
+      const pdfOfSize = (size: number) =>
+        Buffer.concat([SAMPLE_PDF, Buffer.alloc(size - SAMPLE_PDF.length, 32)]);
+      const send = async (data: Buffer) => {
+        const form = new FormData();
+        form.append("file", new Blob([data], { type: "application/pdf" }), "licence.pdf");
+        const res = await fetch(`${address}/operator/documents/licence`, {
+          method: "POST",
+          headers: { cookie },
+          body: form,
+        });
+        return {
+          status: res.status,
+          body: (await res.json()) as {
+            document: { sizeBytes: number };
+            error: { code: string };
+          },
+        };
+      };
+
+      const exact = await send(pdfOfSize(limit));
+      expect(exact.status).toBe(201);
+      expect(exact.body.document.sizeBytes).toBe(limit);
+      for (const size of [limit + 1, limit + 26, limit + 64 * 1024]) {
+        const res = await send(pdfOfSize(size));
+        expect(res.status, `${size} bytes`).toBe(413);
+        expect(res.body.error.code).toBe("file_too_large");
+      }
+      expect(await ctx.db.operatorDocument.count({ where: { operatorId: operator.id } })).toBe(1);
+    });
+
     it("never shows one operator's documents to another", async () => {
       const first = await registered();
       const second = await registered();
