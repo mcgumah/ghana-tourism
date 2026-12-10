@@ -220,7 +220,7 @@ export async function operatorRoutes(app: FastifyInstance, services: Services): 
     }
     const part = await request.file();
     if (!part) throw new AppError(400, "file_required", "Choose a file to upload.");
-    const tooLarge = new AppError(413, "file_too_large", "Files can be at most 10 MB.");
+    const tooLarge = new AppError(413, "file_too_large", "Files can be at most 5 MB.");
     let data: Buffer;
     try {
       data = await part.toBuffer();

@@ -1,5 +1,5 @@
 /** Largest document accepted, in bytes. */
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
 export type DocumentType = { contentType: string; extension: string };
 

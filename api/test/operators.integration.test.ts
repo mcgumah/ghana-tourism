@@ -189,9 +189,9 @@ describe.skipIf(!integration)("operator registration and documents", () => {
       expect(await ctx.db.operatorDocument.count({ where: { operatorId: operator.id } })).toBe(0);
     });
 
-    it("refuses files over 10 MB, empty files and requests that are not uploads", async () => {
+    it("refuses files over 5 MB, empty files and requests that are not uploads", async () => {
       const { cookie } = await registered();
-      const big = Buffer.concat([SAMPLE_PDF, Buffer.alloc(10 * 1024 * 1024)]);
+      const big = Buffer.concat([SAMPLE_PDF, Buffer.alloc(5 * 1024 * 1024)]);
       const tooBig = await upload(cookie, "licence", big, "big.pdf");
       expect(tooBig.statusCode).toBe(413);
       expect(tooBig.json().error.code).toBe("file_too_large");
@@ -211,13 +211,13 @@ describe.skipIf(!integration)("operator registration and documents", () => {
       expect(badKind.statusCode).toBe(400);
     });
 
-    it("holds the 10 MB limit exactly over a real network connection", async () => {
-      // Exactly 10 MB is allowed; one byte more is not. Through the web app's proxy, a file 26
-      // bytes over the limit once came through cut short to 10 MB, because the upload plugin can
+    it("holds the 5 MB limit exactly over a real network connection", async () => {
+      // Exactly 5 MB is allowed; one byte more is not. Through the web app's proxy, a file 26
+      // bytes over the limit once came through cut short to the limit, because the upload plugin can
       // miss its own limit. That needs the proxy to reproduce; this checks the edges over a socket.
       const { cookie, operator } = await registered();
       const address = await ctx.app.listen({ port: 0, host: "127.0.0.1" });
-      const limit = 10 * 1024 * 1024;
+      const limit = 5 * 1024 * 1024;
       const pdfOfSize = (size: number) =>
         Buffer.concat([SAMPLE_PDF, Buffer.alloc(size - SAMPLE_PDF.length, 32)]);
       const send = async (data: Buffer) => {

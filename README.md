@@ -50,7 +50,7 @@ Then sign in with that number. Admins and agency editors set up an authenticator
 ## Try operator onboarding locally
 
 1. Sign in with a second number and open **Operator tools** (http://localhost:3000/operator).
-   Register a business, upload the three documents (PDF, JPEG or PNG, up to 10 MB) and send them
+   Register a business, upload the three documents (PDF, JPEG or PNG, up to 5 MB) and send them
    for review.
 2. As the admin, open **Admin console → Operator review**, open the documents and decide.
 3. Once verified, the operator can publish a listing; it appears at

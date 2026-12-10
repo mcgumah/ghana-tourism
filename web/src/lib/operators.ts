@@ -139,7 +139,7 @@ export const listingKindLabels: Record<ListingKind, string> = {
 };
 
 /** Largest document the API accepts. Checked in the browser too, to fail fast on slow networks. */
-export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
 export const ACCEPTED_DOCUMENTS = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 

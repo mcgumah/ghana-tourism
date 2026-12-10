@@ -100,9 +100,7 @@ export function OperatorDashboard({ initial }: { initial: Operator }) {
 
       <section aria-labelledby="documents-heading">
         <h2 id="documents-heading">Documents</h2>
-        <p className="hint">
-          PDF, JPEG or PNG, up to 10 MB each. Only you and our admins see them.
-        </p>
+        <p className="hint">PDF, JPEG or PNG, up to 5 MB each. Only you and our admins see them.</p>
         <ul className="doc-list">
           {DOCUMENT_KINDS.map((kind) => (
             <DocumentRow
@@ -235,7 +233,7 @@ function DocumentRow({
     input.value = "";
     if (!file) return;
     if (file.size > MAX_DOCUMENT_BYTES) {
-      setStatus(`This file is ${formatSize(file.size)}. Files can be at most 10 MB.`);
+      setStatus(`This file is ${formatSize(file.size)}. Files can be at most 5 MB.`);
       return;
     }
     if (operator.status === "verified" && !window.confirm(REVIEW_AGAIN)) return;

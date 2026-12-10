@@ -10,13 +10,13 @@ Date: 10 Dec 2026
   (`@aws-sdk/client-s3`), so moving to another S3-compatible store later is a settings change
   (`STORAGE_*`). The bucket is private: anonymous reads and wrong credentials are refused.
   Cloudinary stays an option for public listing photos in M3.
-- **Uploads go through the API.** `@fastify/multipart`, one file per request, at most 10 MB.
+- **Uploads go through the API.** `@fastify/multipart`, one file per request, at most 5 MB (lowered from 10 MB at review).
   The type is read from the file's first bytes (PDF, PNG or JPEG only); the file name and the type
   the browser sent are ignored. Storage keys are random (`operators/<id>/documents/<uuid>`); the
   uploader's file name is cleaned and kept for display only. Each document records its size and
   SHA-256. Every upload is kept; the newest of each kind is the one under review.
 - **Size limit enforced by the API itself.** Through the web proxy, the multipart plugin once
-  returned a file 26 bytes over the limit cut short to exactly 10 MB, with no error. The plugin now
+  returned a file 26 bytes over the (then 10 MB) limit cut short to exactly the limit, with no error. The plugin now
   reads one byte past the limit and the route refuses anything longer. Reproduced through the proxy
   before the fix, refused after it.
 - **Downloads are checked and recorded.** Files are only served by API routes: staff see their own
@@ -50,9 +50,10 @@ Date: 10 Dec 2026
 - **Bare listings only.** Operators can create a draft listing and publish or unpublish it, and the
   public `GET /listings` and `GET /listings/:id` apply the rule. The full editor, photos,
   availability and search are M3.
-- **Web proxy body limit.** Next.js buffers at most 10 MB of a proxied request body by default,
-  which a 10 MB file plus multipart framing exceeds. `experimental.proxyClientMaxBodySize` is set to
-  11 MB; the API remains the limit. The browser also checks the size before uploading.
+- **Web proxy body limit.** Next.js buffers at most 10 MB of a proxied request body by default and
+  cuts off the rest. With a 5 MB limit that is enough: files up to 10 MB reach the API and get a
+  clear "too large" answer, and the browser checks the size before uploading anything bigger. If the
+  limit ever rises towards 10 MB, set `experimental.proxyClientMaxBodySize` above it.
 
 ## Known limits
 
