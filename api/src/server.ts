@@ -2,6 +2,8 @@ import "dotenv/config";
 import { createRequire } from "node:module";
 import { buildApp } from "./app.js";
 import { loadConfig } from "./lib/config.js";
+import { createServices } from "./lib/create-services.js";
+import { FakeSmsSender } from "./lib/sms.js";
 import { loggerOptions } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
 import { createRedis } from "./lib/redis.js";
@@ -16,6 +18,12 @@ async function main(): Promise<void> {
     // The health check reports Redis as down; the API still starts.
   });
 
+  const services = createServices(config, prisma, redis);
+  const devOutbox =
+    config.NODE_ENV === "development" && services.sms instanceof FakeSmsSender
+      ? services.sms
+      : undefined;
+
   const app = await buildApp({
     logger: loggerOptions(config),
     corsOrigins: config.CORS_ORIGIN,
@@ -24,7 +32,14 @@ async function main(): Promise<void> {
       database: () => prisma.$queryRaw`SELECT 1`,
       redis: () => redis.ping(),
     },
+    services,
+    devOutbox,
   });
+  if (devOutbox) {
+    app.log.info(
+      `SMS is not sent in development. Read codes at http://localhost:${config.PORT}/dev/outbox`,
+    );
+  }
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, "Shutting down");

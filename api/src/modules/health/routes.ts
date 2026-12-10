@@ -31,10 +31,10 @@ export async function healthRoutes(app: FastifyInstance, options: HealthOptions)
   const timeoutMs = options.timeoutMs ?? 2000;
 
   // Liveness: the process is up. Used by Docker and load balancers.
-  app.get("/health/live", async () => ({ status: "ok" }));
+  app.get("/health/live", { config: { access: "public" } }, async () => ({ status: "ok" }));
 
   // Readiness: the process can reach every dependency it needs.
-  app.get("/health", async (request, reply) => {
+  app.get("/health", { config: { access: "public" } }, async (request, reply) => {
     const names = Object.keys(options.checks);
     const outcomes = await Promise.allSettled(
       names.map((name) => withTimeout(options.checks[name]!, timeoutMs)),
