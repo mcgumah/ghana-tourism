@@ -19,6 +19,7 @@ The full plan is in docs/PLAN.md. Build one milestone at a time.
 - npm test / npm run lint / npm run typecheck / npm run format:check   (in each project)
 - cd api && npm run db:migrate -- --name <change>   # new migration after a schema change
 - cd api && INTEGRATION=1 npm test                  # include tests against real Postgres and Redis
+- cd api && npm run admin:create -- --phone <number> # make the first admin
 
 ## How to work
 - Start each milestone by writing a short plan and waiting for approval.

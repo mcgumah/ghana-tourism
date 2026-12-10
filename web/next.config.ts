@@ -16,6 +16,17 @@ const nextConfig: NextConfig = {
     // A nonce-based Content Security Policy is added in M9 (hardening).
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async rewrites() {
+    // The browser calls the API through this site, so the session cookie is first-party.
+    // Only the API's own route prefixes are forwarded; the development outbox is not.
+    const apiUrl = process.env.API_URL ?? "http://localhost:4000";
+    return API_PREFIXES.map((prefix) => ({
+      source: `/api/${prefix}/:path*`,
+      destination: `${apiUrl}/${prefix}/:path*`,
+    }));
+  },
 };
+
+const API_PREFIXES = ["auth", "me", "admin", "operator", "data-editor", "insights"];
 
 export default nextConfig;

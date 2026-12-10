@@ -25,5 +25,5 @@ Date: 8 Dec 2026
   for the web app is left to M9, because it needs Next.js middleware.
 - **Local storage is SeaweedFS, not MinIO.** The `minio/minio` image can no longer be pulled
   from Docker Hub. SeaweedFS (`chrislusf/seaweedfs`, pinned) serves the same S3 API on
-  `localhost:9000` with dev-only credentials, so code written against S3 is unaffected.
+  `localhost:9010` with dev-only credentials, so code written against S3 is unaffected.
 - **Working name.** The site uses "Ghana Tourism Platform" until the brand and domain are decided.

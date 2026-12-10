@@ -1,4 +1,6 @@
 # Local development services. Start with: docker compose up -d
+# Host ports avoid the defaults (5432, 6379, 9000) so this runs beside other projects,
+# and bind to 127.0.0.1 so the services are not reachable from the network.
 services:
   postgres:
     image: postgres:16-alpine
@@ -7,7 +9,7 @@ services:
       POSTGRES_PASSWORD: tourism
       POSTGRES_DB: tourism
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -19,7 +21,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6380:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -28,7 +30,7 @@ services:
 
   # S3-compatible storage for operator documents, photos and dataset files.
   # SeaweedFS, because the minio/minio image is no longer published on Docker Hub.
-  # S3 API on http://localhost:9000. Dev-only credentials.
+  # S3 API on http://localhost:9010. Dev-only credentials.
   storage:
     image: chrislusf/seaweedfs:4.57
     command: server -dir=/data -s3 -s3.port=9000
@@ -36,7 +38,7 @@ services:
       AWS_ACCESS_KEY_ID: tourism
       AWS_SECRET_ACCESS_KEY: tourism-dev-only
     ports:
-      - "9000:9000"
+      - "127.0.0.1:9010:9000"
     volumes:
       - storage-data:/data
 
