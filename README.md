@@ -47,6 +47,18 @@ npm run admin:create -- --phone 024XXXXXXX
 Then sign in with that number. Admins and agency editors set up an authenticator app
 (Google Authenticator, Microsoft Authenticator or similar) at their first sign-in.
 
+## Try operator onboarding locally
+
+1. Sign in with a second number and open **Operator tools** (http://localhost:3000/operator).
+   Register a business, upload the three documents (PDF, JPEG or PNG, up to 5 MB) and send them
+   for review.
+2. As the admin, open **Admin console → Operator review**, open the documents and decide.
+3. Once verified, the operator can publish a listing; it appears at
+   http://localhost:4000/listings until the licence expires.
+
+Documents are stored in SeaweedFS (the `storage` service, `STORAGE_*` settings). The API creates
+the bucket on start-up outside production.
+
 ## Checks
 
 Run these in `api` and in `web` before opening a pull request. CI runs the same checks.
@@ -59,7 +71,7 @@ npm test
 npm run build
 ```
 
-In `api`, `INTEGRATION=1 npm test` also runs the tests against real Postgres and Redis.
+In `api`, `INTEGRATION=1 npm test` also runs the tests against real Postgres, Redis and storage.
 
 ## Status
 
@@ -67,4 +79,5 @@ In `api`, `INTEGRATION=1 npm test` also runs the tests against real Postgres and
 | --- | --- |
 | M0 Foundations | Done (merged without the CI check on a pull request) |
 | M1 Accounts and roles | Done (merged without CI; real SMS via Arkesel not switched on yet) |
-| M2 Operator onboarding and verification | Next |
+| M2 Operator onboarding and verification | Done, pending review |
+| M3 Listings and availability | Next |

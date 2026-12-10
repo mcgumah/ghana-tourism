@@ -29,8 +29,14 @@ enum OperatorType {
   attraction
 }
 
+// draft: registered, not yet sent for review. pending: waiting for an admin.
+// info_requested: sent back to the operator with a reason. rejected: final.
+// verified: may publish while the licence is valid. suspended: stopped by an admin.
 enum OperatorStatus {
+  draft
   pending
+  info_requested
+  rejected
   verified
   suspended
 }
@@ -134,6 +140,8 @@ model User {
   operator          Operator?          @relation(fields: [operatorId], references: [id])
   bookings          Booking[]
   reviewedDocuments OperatorDocument[] @relation("DocumentReviewer")
+  uploadedDocuments OperatorDocument[] @relation("DocumentUploader")
+  operatorReviews   OperatorReview[]   @relation("OperatorReviewer")
   approvedVersions  DatasetVersion[]   @relation("DatasetApprover")
   handledDisputes   Dispute[]          @relation("DisputeHandler")
   auditLogs         AuditLog[]
@@ -180,9 +188,13 @@ model Operator {
   legalName        String
   type             OperatorType
   gtaLicenceNo     String         @unique
-  licenceExpiry    DateTime
+  // The last day the licence is valid. Ghana is on UTC all year, so a date is unambiguous.
+  licenceExpiry    DateTime       @db.Date
   region           String
-  status           OperatorStatus @default(pending)
+  status           OperatorStatus @default(draft)
+  // The latest reviewer message shown to the operator: why it was refused, or what to fix.
+  reviewNote       String?
+  submittedAt      DateTime?
   payoutAccountRef String? // Paystack subaccount code. Bank and wallet details stay with Paystack.
   createdAt        DateTime       @default(now())
   updatedAt        DateTime       @updatedAt
@@ -191,23 +203,56 @@ model Operator {
   documents OperatorDocument[]
   listings  Listing[]
   payouts   Payout[]
+  reviews   OperatorReview[]
 
   @@index([status, region])
 }
 
+// Every upload is kept. The newest of each kind is the one under review.
 model OperatorDocument {
   id           String               @id @default(uuid())
   operatorId   String
   operator     Operator             @relation(fields: [operatorId], references: [id], onDelete: Cascade)
   kind         OperatorDocumentKind
-  fileKey      String
+  fileKey      String // Random storage key, never derived from the uploader's file name.
+  fileName     String // The uploader's file name, cleaned, for display only.
+  contentType  String // Detected from the file's contents, not taken from the upload.
+  sizeBytes    Int
+  sha256       String
+  uploadedById String?
+  uploadedBy   User?                @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
   reviewedById String?
   reviewedBy   User?                @relation("DocumentReviewer", fields: [reviewedById], references: [id])
   reviewedAt   DateTime?
   createdAt    DateTime             @default(now())
   updatedAt    DateTime             @updatedAt
 
-  @@index([operatorId])
+  @@index([operatorId, kind, createdAt])
+}
+
+enum OperatorDecision {
+  approve
+  reject
+  request_info
+  suspend
+  reinstate
+}
+
+// Append-only history of admin decisions about an operator, with the reason given.
+model OperatorReview {
+  id         String           @id @default(uuid())
+  operatorId String
+  operator   Operator         @relation(fields: [operatorId], references: [id], onDelete: Cascade)
+  decision   OperatorDecision
+  fromStatus OperatorStatus
+  toStatus   OperatorStatus
+  reason     String?
+  reviewerId String?
+  reviewer   User?            @relation("OperatorReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([operatorId, createdAt])
 }
 
 // ---------- Listings and bookings ----------

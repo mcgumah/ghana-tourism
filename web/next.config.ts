@@ -27,6 +27,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-const API_PREFIXES = ["auth", "me", "admin", "operator", "data-editor", "insights"];
+const API_PREFIXES = ["auth", "me", "admin", "operator", "listings", "data-editor", "insights"];
 
 export default nextConfig;

@@ -15,6 +15,22 @@ export async function apiGet<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+export type ApiResult<T> =
+  { ok: true; data: T } | { ok: false; status: number; code: string | undefined };
+
+/** Like apiGet, but returns the API's refusal (status and error code) instead of throwing. */
+export async function apiGetResult<T>(path: string): Promise<ApiResult<T>> {
+  const token = (await cookies()).get("gt_session")?.value;
+  const res = await fetch(`${process.env.API_URL}${path}`, {
+    headers: token ? { cookie: `gt_session=${token}` } : {},
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  const body = await res.json().catch(() => null);
+  if (res.ok) return { ok: true, data: body as T };
+  return { ok: false, status: res.status, code: body?.error?.code };
+}
+
 /** Who is signed in, asked of the API with the visitor's own session cookie. */
 export async function getMe(): Promise<Me | null> {
   const apiUrl = process.env.API_URL;

@@ -7,6 +7,8 @@ const valid = {
   CORS_ORIGIN: "http://localhost:3000, https://demo.example.com",
   OTP_SECRET: "a".repeat(32),
   MFA_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
+  STORAGE_ACCESS_KEY_ID: "tourism",
+  STORAGE_SECRET_ACCESS_KEY: "tourism-dev-only",
 };
 
 describe("loadConfig", () => {
@@ -32,7 +34,7 @@ describe("loadConfig", () => {
 
   it("lists every missing variable", () => {
     expect(() => loadConfig({})).toThrow(
-      /DATABASE_URL.*REDIS_URL.*CORS_ORIGIN.*OTP_SECRET.*MFA_ENCRYPTION_KEY/,
+      /DATABASE_URL.*REDIS_URL.*CORS_ORIGIN.*OTP_SECRET.*MFA_ENCRYPTION_KEY.*STORAGE_ACCESS_KEY_ID.*STORAGE_SECRET_ACCESS_KEY/,
     );
   });
 

@@ -41,6 +41,9 @@ jobs:
       DATABASE_URL: postgresql://tourism:tourism@localhost:5432/tourism
       REDIS_URL: redis://localhost:6379
       CORS_ORIGIN: http://localhost:3000
+      STORAGE_ENDPOINT: http://localhost:9000
+      STORAGE_ACCESS_KEY_ID: tourism
+      STORAGE_SECRET_ACCESS_KEY: tourism-ci-only
       INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +61,14 @@ jobs:
       - name: Check migrations match the schema
         run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: npm run db:seed
+      - name: Start file storage
+        # Service containers cannot be given a command, so SeaweedFS is started here.
+        run: |
+          docker run -d --name storage -p 9000:9000 \
+            -e AWS_ACCESS_KEY_ID=tourism -e AWS_SECRET_ACCESS_KEY=tourism-ci-only \
+            chrislusf/seaweedfs:4.57 server -dir=/data -s3 -s3.port=9000
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:9000 && exit 0; sleep 2; done
+          docker logs storage; exit 1
       - run: npm test
       - run: npm run build
 
