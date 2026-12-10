@@ -105,7 +105,7 @@ describe("errors", () => {
 
   it("passes known errors through with their status and code", async () => {
     const instance = await makeApp();
-    instance.get("/boom-known", async () => {
+    instance.get("/boom-known", { config: { access: "public" } }, async () => {
       throw new AppError(409, "slot_full", "This slot is fully booked.");
     });
     const res = await instance.inject({ method: "GET", url: "/boom-known" });
@@ -118,7 +118,7 @@ describe("errors", () => {
 
   it("hides the details of unexpected errors", async () => {
     const instance = await makeApp();
-    instance.get("/boom", async () => {
+    instance.get("/boom", { config: { access: "public" } }, async () => {
       throw new Error("database password is hunter2");
     });
     const res = await instance.inject({ method: "GET", url: "/boom" });
