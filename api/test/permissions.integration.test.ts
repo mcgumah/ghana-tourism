@@ -71,6 +71,27 @@ const MATRIX: Record<string, Persona[]> = {
   "GET /admin/users": ["admin"],
   "PATCH /admin/users/:id/role": ["admin"],
   "POST /admin/users/:id/mfa/reset": ["admin"],
+
+  // Operator onboarding (M2). Any signed-in user may try to register; the handler then
+  // refuses everyone but visitors with a 409, which is not an access denial.
+  "POST /operator/register": SIGNED_IN,
+  "GET /operator/profile": ["operator_staff"],
+  "PATCH /operator/profile": ["operator_staff"],
+  "POST /operator/documents/:kind": ["operator_staff"],
+  "GET /operator/documents/:id/file": ["operator_staff"],
+  "POST /operator/submit": ["operator_staff"],
+  "GET /operator/listings": ["operator_staff"],
+  "POST /operator/listings": ["operator_staff"],
+  "POST /operator/listings/:id/publish": ["operator_staff"],
+  "POST /operator/listings/:id/unpublish": ["operator_staff"],
+
+  "GET /admin/operators": ["admin"],
+  "GET /admin/operators/:id": ["admin"],
+  "GET /admin/operators/:id/documents/:documentId/file": ["admin"],
+  "POST /admin/operators/:id/decision": ["admin"],
+
+  "GET /listings": EVERYONE,
+  "GET /listings/:id": EVERYONE,
 };
 
 const DENIAL_CODES = new Set(["unauthenticated", "forbidden", "mfa_required"]);

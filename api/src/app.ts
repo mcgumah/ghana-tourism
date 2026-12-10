@@ -12,14 +12,17 @@ import { areaRoutes } from "./modules/areas/routes.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import { devRoutes } from "./modules/dev/routes.js";
 import { healthRoutes, type HealthCheck } from "./modules/health/routes.js";
+import { listingRoutes } from "./modules/listings/routes.js";
 import { meRoutes } from "./modules/me/routes.js";
+import { adminOperatorRoutes } from "./modules/operators/admin-routes.js";
+import { operatorRoutes } from "./modules/operators/routes.js";
 
 export interface AppOptions {
   logger?: FastifyServerOptions["logger"];
   corsOrigins: string[];
   healthChecks: Record<string, HealthCheck>;
   version: string;
-  /** Database, Redis and SMS. Without them only the health routes are served (unit tests). */
+  /** Database, Redis, SMS and storage. Without them only the health routes are served (unit tests). */
   services?: Services;
   /** Serve the development outbox for this fake sender. Development only. */
   devOutbox?: FakeSmsSender;
@@ -75,6 +78,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     await app.register(async (scope) => authRoutes(scope, services));
     await app.register(async (scope) => meRoutes(scope, services));
     await app.register(async (scope) => adminRoutes(scope, services));
+    await app.register(async (scope) => operatorRoutes(scope, services));
+    await app.register(async (scope) => adminOperatorRoutes(scope, services));
+    await app.register(async (scope) => listingRoutes(scope, services));
     await app.register(areaRoutes);
   }
   const outbox = options.devOutbox;
