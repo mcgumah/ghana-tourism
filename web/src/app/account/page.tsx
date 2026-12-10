@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ConsentForm, NameForm, SignOutButton, type ConsentView } from "@/components/AccountForms";
 import { roleLabels } from "@/lib/roles";
 import { apiGet, requireUser } from "@/lib/session";
@@ -35,6 +36,16 @@ export default async function AccountPage() {
         <p className="hint">You can change these at any time. We keep a record of each change.</p>
         <ConsentForm initial={consent} />
       </section>
+
+      {me.user.role === "visitor" && (
+        <section aria-labelledby="business">
+          <h2 id="business">Run a tourism business?</h2>
+          <p>
+            Licensed operators can take bookings here.{" "}
+            <Link href="/operator">Register your business</Link>.
+          </p>
+        </section>
+      )}
 
       <SignOutButton />
     </main>

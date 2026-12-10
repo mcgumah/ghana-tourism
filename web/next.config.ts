@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for Docker deployment on the demo VPS.
   output: "standalone",
   poweredByHeader: false,
+  experimental: {
+    // Uploads pass through the /api rewrite, which buffers at most 10 MB by default. Documents
+    // can be 10 MB plus the multipart wrapping; the API itself refuses anything over 10 MB.
+    proxyClientMaxBodySize: "11mb",
+  },
   reactStrictMode: true,
   async headers() {
     // A nonce-based Content Security Policy is added in M9 (hardening).
@@ -27,6 +32,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-const API_PREFIXES = ["auth", "me", "admin", "operator", "data-editor", "insights"];
+const API_PREFIXES = ["auth", "me", "admin", "operator", "listings", "data-editor", "insights"];
 
 export default nextConfig;

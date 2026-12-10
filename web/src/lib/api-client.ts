@@ -30,8 +30,32 @@ export async function api<T = unknown>(
     throw new ApiError(0, "network", "Could not reach the server. Check your connection.");
   }
 
+  return readResponse<T>(res);
+}
+
+/** Uploads one file as multipart/form-data through the /api proxy. */
+export async function apiUpload<T = unknown>(path: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  let res: Response;
+  try {
+    // No content-type header: the browser sets it with the multipart boundary.
+    res = await fetch(`/api${path}`, { method: "POST", credentials: "same-origin", body: form });
+  } catch {
+    throw new ApiError(0, "network", "Could not reach the server. Check your connection.");
+  }
+  return readResponse<T>(res);
+}
+
+async function readResponse<T>(res: Response): Promise<T> {
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data: ReturnType<typeof JSON.parse>;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    // A proxy or gateway answered with HTML (for example, a body too large for it).
+    throw new ApiError(res.status, "bad_response", "Something went wrong. Please try again.");
+  }
   if (!res.ok) {
     const error = data?.error ?? {};
     const detail = Array.isArray(error.details) ? error.details[0]?.message : undefined;

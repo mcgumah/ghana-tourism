@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError } from "./api-client";
+import { api, ApiError, apiUpload } from "./api-client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -71,5 +71,45 @@ describe("api", () => {
   it("explains a network failure in plain words", async () => {
     stubFetch(new TypeError("Failed to fetch"));
     await expect(api("/auth/me")).rejects.toMatchObject({ code: "network" });
+  });
+});
+
+describe("apiUpload", () => {
+  it("posts the file as multipart form data and lets the browser set the boundary", async () => {
+    const fetchMock = stubFetch(Response.json({ document: { id: "d1" } }, { status: 201 }));
+    const file = new File(["%PDF-1.4"], "licence.pdf", { type: "application/pdf" });
+    await expect(apiUpload("/operator/documents/licence", file)).resolves.toEqual({
+      document: { id: "d1" },
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/operator/documents/licence");
+    expect(init.method).toBe("POST");
+    expect(init.headers).toBeUndefined();
+    expect((init.body as FormData).get("file")).toBeInstanceOf(File);
+  });
+
+  it("explains a refusal from the API", async () => {
+    stubFetch(
+      Response.json(
+        { error: { code: "file_type_not_allowed", message: "Upload a PDF, JPEG or PNG file." } },
+        { status: 415 },
+      ),
+    );
+    const file = new File(["<html>"], "licence.pdf");
+    await expect(apiUpload("/operator/documents/licence", file)).rejects.toMatchObject({
+      status: 415,
+      code: "file_type_not_allowed",
+      message: "Upload a PDF, JPEG or PNG file.",
+    });
+  });
+
+  it("copes with a proxy answering in HTML", async () => {
+    stubFetch(new Response("<html>413 Request Entity Too Large</html>", { status: 413 }));
+    await expect(
+      apiUpload("/operator/documents/licence", new File(["x"], "x.pdf")),
+    ).rejects.toMatchObject({
+      status: 413,
+      code: "bad_response",
+    });
   });
 });

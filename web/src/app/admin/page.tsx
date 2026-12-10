@@ -14,13 +14,17 @@ export default async function AdminPage() {
       <h1>Admin console</h1>
       <ul className="link-list">
         <li>
+          <Link href="/admin/operators">Operator review</Link>
+          <p className="hint">
+            Check new businesses&apos; documents, and approve, reject or suspend them.
+          </p>
+        </li>
+        <li>
           <Link href="/admin/users">Users and roles</Link>
           <p className="hint">Find users, change roles and reset authenticators.</p>
         </li>
       </ul>
-      <p className="hint">
-        Operator verification, dataset approval, disputes and refunds arrive in later milestones.
-      </p>
+      <p className="hint">Dataset approval, disputes and refunds arrive in later milestones.</p>
     </main>
   );
 }
