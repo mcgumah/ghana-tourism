@@ -18,7 +18,7 @@ The full plan is in docs/PLAN.md. Build one milestone at a time.
 - cd web && npm run dev       # web on :3000
 - npm test / npm run lint / npm run typecheck / npm run format:check   (in each project)
 - cd api && npm run db:migrate -- --name <change>   # new migration after a schema change
-- cd api && INTEGRATION=1 npm test                  # include tests against real Postgres and Redis
+- cd api && INTEGRATION=1 npm test                  # include tests against real Postgres, Redis and storage
 - cd api && npm run admin:create -- --phone <number> # make the first admin
 
 ## How to work
