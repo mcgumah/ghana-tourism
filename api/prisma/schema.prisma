@@ -117,15 +117,18 @@ enum BrandAlertStatus {
 // ---------- People and operators ----------
 
 model User {
-  id           String   @id @default(uuid())
-  email        String?  @unique
-  phone        String?  @unique
-  name         String?
-  role         Role     @default(visitor)
-  mfaEnabled   Boolean  @default(false)
-  consentFlags Json     @default("{}")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id              String   @id @default(uuid())
+  email           String?  @unique
+  phone           String?  @unique // E.164, e.g. +233241234567
+  name            String?
+  role            Role     @default(visitor)
+  mfaEnabled      Boolean  @default(false)
+  // Authenticator secret, encrypted with AES-256-GCM (MFA_ENCRYPTION_KEY). Never stored in clear.
+  mfaSecretEnc    String?
+  // Last authenticator time step accepted, so each code works only once.
+  mfaLastTimeStep Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   operatorId        String?
   operator          Operator?          @relation(fields: [operatorId], references: [id])
@@ -134,6 +137,42 @@ model User {
   approvedVersions  DatasetVersion[]   @relation("DatasetApprover")
   handledDisputes   Dispute[]          @relation("DisputeHandler")
   auditLogs         AuditLog[]
+  sessions          Session[]
+  consentRecords    ConsentRecord[]
+}
+
+// A signed-in browser. The cookie holds a random token; only its SHA-256 hash is stored.
+model Session {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String   @unique
+  // False until an admin or agency_editor passes the authenticator check.
+  mfaVerified Boolean  @default(false)
+  expiresAt   DateTime
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+enum ConsentKind {
+  analytics
+  marketing
+}
+
+// Append-only history of consent choices. The latest row per kind is the current choice.
+model ConsentRecord {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      ConsentKind
+  granted   Boolean
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([userId, kind, createdAt])
 }
 
 model Operator {
